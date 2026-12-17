@@ -1,0 +1,15 @@
+{
+  "name": "vtools-event-finder",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=server.mjs --test-coverage-include=events.mjs"
+  },
+  "dependencies": {
+    "bootstrap": "5.3.9",
+    "parse5": "8.0.0"
+  }
+}

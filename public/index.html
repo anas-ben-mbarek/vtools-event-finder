@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vTools Event Finder</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/bootstrap.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container shell d-flex align-items-center justify-content-between gap-3">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">V</span> vTools Finder</a>
+      <a class="source-link" href="https://events.vtools.ieee.org/api/doc" target="_blank" rel="noopener noreferrer">API docs <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main>
+    <div class="hero">
+      <div class="container shell">
+        <h1>Find IEEE events</h1>
+        <p>Search public vTools events by date, organizational unit, or keyword.</p>
+      </div>
+    </div>
+    <div class="container shell">
+      <form id="search-form" class="search-panel">
+        <div class="row g-3">
+          <div class="col-12 col-md-3">
+            <label class="form-label" for="date">Starts on or after</label>
+            <input class="form-control" id="date" name="date" type="date" aria-describedby="date-help">
+            <div id="date-help" class="form-text">Africa/Tunis time</div>
+          </div>
+          <div class="col-12 col-md-3">
+            <label class="form-label" for="ou">OU code</label>
+            <input class="form-control" id="ou" name="ou" type="text" placeholder="SBC99999" maxlength="24" spellcheck="false" autocomplete="off" autocapitalize="characters">
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="q">Search term</label>
+            <input class="form-control" id="q" name="q" type="search" placeholder="The Agentic Edge" maxlength="160">
+          </div>
+        </div>
+        <div class="form-actions d-flex flex-wrap align-items-center gap-3">
+          <button class="btn btn-primary" type="submit">Search events <span aria-hidden="true">↗</span></button>
+          <button class="btn btn-clear" type="reset">Clear</button>
+          <span class="optional-note">All filters are optional.</span>
+        </div>
+      </form>
+      <section aria-labelledby="results-title" class="results-section">
+        <h2 id="results-title">Results</h2>
+        <div id="status" class="search-status" role="status" aria-live="polite" aria-atomic="true">
+          <p id="status-title">Enter at least one filter to get started.</p>
+          <p id="status-detail" hidden></p>
+        </div>
+        <ul id="events" class="event-list list-unstyled"></ul>
+        <nav id="pagination" aria-label="Search results pages" hidden>
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <button id="previous" class="btn btn-outline-secondary" type="button">Previous</button>
+            <span id="page-label"></span>
+            <button id="next" class="btn btn-outline-secondary" type="button">Next</button>
+          </div>
+        </nav>
+      </section>
+    </div>
+  </main>
+  <template id="event-template">
+    <li class="event-item">
+      <div class="event-date"><time></time></div>
+      <div class="event-body">
+        <h3><button class="event-title" type="button"></button></h3>
+        <p class="event-meta mb-0"></p>
+      </div>
+    </li>
+  </template>
+  <dialog id="event-details" class="event-dialog" aria-labelledby="detail-title">
+    <header class="detail-header">
+      <h2 id="detail-title" tabindex="-1"></h2>
+      <form method="dialog">
+        <button class="btn-close" type="submit" aria-label="Close event details"></button>
+      </form>
+    </header>
+    <p id="detail-status" class="detail-status" role="status"></p>
+    <button id="detail-retry" class="btn btn-outline-secondary" type="button" hidden>Try again</button>
+    <div id="detail-content" hidden></div>
+  </dialog>
+</body>
+</html>
