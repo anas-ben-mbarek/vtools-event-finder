@@ -1,3 +1,5 @@
+import { collectEventDetails } from './export.mjs';
+
 const form = document.querySelector('#search-form');
 const status = document.querySelector('#status');
 const statusTitle = document.querySelector('#status-title');
@@ -13,6 +15,8 @@ const detailTitle = document.querySelector('#detail-title');
 const detailStatus = document.querySelector('#detail-status');
 const detailContent = document.querySelector('#detail-content');
 const detailRetry = document.querySelector('#detail-retry');
+const download = document.querySelector('#download-events');
+const downloadStatus = document.querySelector('#download-status');
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Tunis',
 });
@@ -23,6 +27,8 @@ let currentPage = 1;
 let lastPage = 1;
 let detailRequest;
 let selectedEvent;
+let visibleResults;
+let downloadRequest;
 
 function showStatus(state, title, detail = '') {
   status.dataset.state = state;
@@ -98,10 +104,8 @@ async function openEvent(event) {
   if (!dialog.open) dialog.showModal();
   detailTitle.focus();
   try {
-    const response = await fetch(`/api/events/${encodeURIComponent(event.id)}`, { signal: request.signal });
-    const body = await response.json();
+    const body = await fetchEvent(event.id, request.signal);
     if (request.signal.aborted || !dialog.open) return;
-    if (!response.ok) throw new Error(body.error);
     renderDetails(body);
   } catch (error) {
     if (request.signal.aborted || !dialog.open) return;
@@ -115,7 +119,27 @@ dialog.addEventListener('close', () => {
 });
 detailRetry.addEventListener('click', () => openEvent(selectedEvent));
 
-function showResults({ events, page, totalPages }) {
+async function fetchJson(url, signal) {
+  const response = await fetch(url, { signal });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error);
+  return body;
+}
+
+function fetchEvent(id, signal) {
+  return fetchJson(`/api/events/${encodeURIComponent(id)}`, signal);
+}
+
+function fetchPage(filters, page, signal) {
+  const params = new URLSearchParams(filters);
+  params.set('page', page);
+  return fetchJson(`/api/events?${params}`, signal);
+}
+
+function showResults(results) {
+  const { events, page, totalPages } = results;
+  visibleResults = results;
+  download.hidden = !events.length;
   currentPage = page;
   lastPage = totalPages;
   list.replaceChildren(...events.map(renderEvent));
@@ -131,8 +155,6 @@ function showResults({ events, page, totalPages }) {
 }
 
 async function search(page) {
-  const params = new URLSearchParams(activeFilters);
-  params.set('page', page);
   activeRequest?.abort();
   const request = new AbortController();
   activeRequest = request;
@@ -140,10 +162,8 @@ async function search(page) {
   next.disabled = true;
   showStatus('loading', 'Searching IEEE vTools…', 'Broad keyword searches can take a moment.');
   try {
-    const response = await fetch(`/api/events?${params}`, { signal: request.signal });
-    const body = await response.json();
+    const body = await fetchPage(activeFilters, page, request.signal);
     if (request.signal.aborted) return;
-    if (!response.ok) throw new Error(body.error);
     showResults(body);
   } catch (error) {
     if (request.signal.aborted) return;
@@ -161,6 +181,12 @@ function responseError(error) {
 
 function resetResults() {
   activeRequest?.abort();
+  downloadRequest?.abort();
+  downloadRequest = undefined;
+  visibleResults = undefined;
+  download.hidden = true;
+  download.disabled = false;
+  downloadStatus.hidden = true;
   list.replaceChildren();
   pagination.hidden = true;
   currentPage = 1;
@@ -185,3 +211,40 @@ form.addEventListener('reset', () => {
 
 previous.addEventListener('click', () => search(currentPage - 1));
 next.addEventListener('click', () => search(currentPage + 1));
+
+download.addEventListener('click', async () => {
+  if (!visibleResults?.events.length || downloadRequest) return;
+  const request = new AbortController();
+  const filters = activeFilters;
+  downloadRequest = request;
+  download.disabled = true;
+  downloadStatus.hidden = false;
+  const report = message => {
+    if (!request.signal.aborted) downloadStatus.textContent = message;
+  };
+  try {
+    const events = await collectEventDetails(
+      visibleResults,
+      page => fetchPage(filters, page, request.signal),
+      id => fetchEvent(id, request.signal),
+      report,
+    );
+    if (request.signal.aborted) return;
+    const file = new Blob([JSON.stringify(events, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = 'vtools-events.json';
+    link.click();
+    const url = link.href;
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    report(`Downloaded ${events.length} ${events.length === 1 ? 'event' : 'events'}.`);
+  } catch (error) {
+    report(`Export failed. ${responseError(error)}`);
+  } finally {
+    request.abort();
+    if (downloadRequest === request) {
+      downloadRequest = undefined;
+      download.disabled = false;
+    }
+  }
+});

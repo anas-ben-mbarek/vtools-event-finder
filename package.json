@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=server.mjs --test-coverage-include=events.mjs"
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=server.mjs --test-coverage-include=events.mjs --test-coverage-include=public/export.mjs"
   },
   "dependencies": {
     "bootstrap": "5.3.9",

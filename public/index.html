@@ -47,7 +47,11 @@
         </div>
       </form>
       <section aria-labelledby="results-title" class="results-section">
-        <h2 id="results-title">Results</h2>
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+          <h2 id="results-title">Results</h2>
+          <button id="download-events" class="btn btn-outline-secondary mb-3" type="button" hidden>Download all events</button>
+        </div>
+        <p id="download-status" class="form-text" role="status" hidden></p>
         <div id="status" class="search-status" role="status" aria-live="polite" aria-atomic="true">
           <p id="status-title">Enter at least one filter to get started.</p>
           <p id="status-detail" hidden></p>
